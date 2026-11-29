@@ -3,6 +3,7 @@
 import io
 import os
 import plistlib
+import re
 import shutil
 import time
 import zipfile
@@ -12,7 +13,7 @@ import pytest
 from PIL import Image
 
 from resell_studio.config import CONFIG_PAR_DEFAUT
-from resell_studio.interface import application, fenetre
+from resell_studio.interface import application, fenetre, serveur
 from resell_studio.interface.atelier import Atelier
 
 
@@ -68,6 +69,19 @@ def test_zip_enregistre_par_la_boite_du_systeme(atelier, tmp_path):
     archive = zipfile.ZipFile(tmp_path / "mes-photos.zip")
     assert archive.namelist() == ["face-vinted.jpg"]
     assert Image.open(io.BytesIO(archive.read("face-vinted.jpg"))).size == (1600, 1600)
+
+
+def test_zip_enregistre_montre_le_nom_du_fichier_sous_windows_aussi():
+    # La page n'affiche que le nom du zip renvoyé par enregistrer_zip ; sous Windows, le chemin
+    # est en « \ » (#5). On rejoue en Python la séparation écrite dans page.html.
+    page = serveur.PAGE.read_text(encoding="utf-8")
+    separateur = re.search(r"resultat\.chemin\.split\((.+?)\)\.pop\(\)", page).group(1)
+    if separateur.startswith("/") and separateur.endswith("/") and len(separateur) > 1:
+        motif = separateur[1:-1]  # expression régulière JavaScript, même syntaxe ici
+    else:
+        motif = re.escape(separateur.strip("\"'"))  # chaîne JavaScript
+    for chemin in (r"C:\Users\ana\Downloads\mes-photos.zip", "/Users/ana/Downloads/mes-photos.zip"):
+        assert re.split(motif, chemin)[-1] == "mes-photos.zip"
 
 
 def test_zip_annule_ou_refuse(atelier, tmp_path):
