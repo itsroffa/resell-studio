@@ -6,6 +6,9 @@ changes something in an incompatible way (for example the format of `config.yaml
 
 ## Unreleased
 
+- **Zip saved message on Windows**: after saving the zip from the app window, the message now
+  shows only the file name, not the whole path (#5).
+
 ## 1.1.1 — 2026-11-29
 
 - **New license: GNU AGPL v3.0 or later** (previously MIT). Resell Studio stays free and open
